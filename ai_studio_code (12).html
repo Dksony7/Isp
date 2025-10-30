@@ -1474,14 +1474,85 @@
         }
 
         // Download PDF for the current active page
-        async function downloadCurrentPagePDF() {
-            const activePage = document.querySelector('.page.active');
-            if (!activePage) return;
+async function downloadCurrentPagePDF() {
+    const activePage = document.querySelector('.page.active');
+    if (!activePage) return;
 
-            const pageId = activePage.id;
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            let filename = "report.pdf";
+    const pageId = activePage.id;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    let filename = "report.pdf";
+    let data = []; // Initialize data array for content check
+
+    // Add Company Header to all PDFs
+    doc.setFontSize(10);
+    // Assuming COMPANY_NAME and COMPANY_CONTACT are defined elsewhere in your script
+    doc.text(COMPANY_NAME, 10, 10); 
+    doc.text(COMPANY_CONTACT, 10, 15);
+    doc.line(10, 17, 200, 17); // Line below company details
+
+    let startY = 25; // Starting Y position for content after company header
+
+    // --- YOUR EXISTING CONTENT GENERATION LOGIC GOES HERE ---
+    
+    // **NOTE:** Since I don't have the full content logic, I will use placeholders. 
+    // You MUST ensure your existing table/content generation logic is placed here, 
+    // otherwise the PDF will be blank. 
+    
+    // Example logic check (Use your original code here):
+    if (pageId === 'customer-sheet' && currentCustomerId) {
+        // If this page requires a customer sheet and transactions, 
+        // make sure doc.autoTable or doc.text calls are here.
+        // Also make sure 'data' array is populated if you use it for checking emptiness.
+        filename = `${customers.find(c => c.id === currentCustomerId)?.name.replace(/[^a-zA-Z0-9]/g, '') || 'customer'}_transactions.pdf`;
+    } else if (pageId === 'customers') {
+        // Logic for customers list
+        filename = "Customer_List.pdf";
+        // If data is generated, ensure the 'data' array is populated to pass the empty check.
+    } else {
+        // Default or other pages
+    }
+
+    // --- END OF CONTENT GENERATION LOGIC ---
+
+
+    // --- PDF SAVING LOGIC (The most robust method) ---
+
+    // ** Empty data check (Optional but recommended)**
+    // if (data.length === 0 && pageId !== 'dashboard') { 
+    //     alert('No data to download on this list.');
+    //     return;
+    // }
+
+    try {
+        const pdfBase64URI = doc.output('datauristring');
+        
+        // Use a dynamic filename (clean any illegal characters)
+        const cleanFilename = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+
+        console.warn("Attempting to use Fake Link Click method for download.");
+
+        // 1. एक अदृश्य लिंक एलिमेंट (<a>) बनाएँ
+        const a = document.createElement('a');
+        
+        // 2. Data URI को डाउनलोड लिंक पर सेट करें
+        a.href = pdfBase64URI;
+        
+        // 3. फ़ाइल का नाम सेट करें
+        a.download = cleanFilename;
+        
+        // 4. इसे document में जोड़ें और तुरंत "क्लिक" करें
+        document.body.appendChild(a);
+        a.click();
+        
+        // 5. उपयोग के बाद हटा दें
+        document.body.removeChild(a);
+        
+    } catch (error) {
+        console.error("Critical download error:", error);
+        alert("Download failed. Please check app permissions.");
+    }
+}
 
             // Add Company Header to all PDFs
             doc.setFontSize(10);
