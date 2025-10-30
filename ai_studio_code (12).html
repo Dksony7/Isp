@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISP Customer Management Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            color: #2c3e50;
+        }
+
+        /* Header with Toggle */
+        .top-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 1001;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .menu-toggle {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .menu-toggle:hover {
+            background: #2980b9;
+        }
+
+        /* Company Info in Header */
+        .company-info-header {
+            text-align: right;
+            font-size: 14px;
+            color: #555;
+            margin-right: 20px;
+        }
+
+        .company-info-header strong {
+            display: block;
+            font-size: 18px;
+            color: #2c3e50;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            position: fixed;
+            right: -250px;
+            top: 60px;
+            height: calc(100vh - 60px);
+            width: 250px;
+            background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+            padding: 20px;
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+        }
+
+        .sidebar.open {
+            right: 0;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 10px;
+        }
+
+        .sidebar-menu a {
+            display: block;
+            padding: 12px 15px;
+            color: #ecf0f1;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background: #3498db;
+            transform: translateX(-5px);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-top: 80px;
+            padding: 20px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        /* Summary Cards */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .card.debit .card-value {
+            color: #e74c3c;
+        }
+
+        .card.credit .card-value {
+            color: #27ae60;
+        }
+        
+        .card.pending .card-value {
+            color: #f39c12; /* Orange color for pending */
+        }
+
+        /* Search and Action Bar */
+        .action-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px 20px;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        /* Table Styles */
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Form Styles */
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 600px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s ease;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-call {
+            background: #3498db;
+            color: white;
+            padding: 8px 16px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 14px;
+            display: inline-block;
+        }
+
+        .btn-call:hover {
+            background: #2980b9;
+        }
+
+        /* Address Cards */
+        .address-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .address-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .address-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .address-card.active {
+            border: 3px solid #3498db;
+            background: #ecf6fc;
+        }
+
+        .address-card h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        /* Modal/Popup */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .close-modal {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Page Visibility */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Customer Sheet Specific Styling (Matching provided image) */
+        .customer-sheet-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ccc; /* Subtle line as in image */
+            padding-bottom: 10px;
+            background: white; /* Background for the header part */
+            padding-top: 20px; /* Padding above company name */
+            border-radius: 10px 10px 0 0; /* Rounded top corners */
+        }
+        .customer-sheet-header .company-name {
+            font-size: 24px; /* Slightly smaller than previous for header */
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .customer-sheet-header .company-contact {
+            font-size: 14px;
+            color: #555;
+            margin-top: 5px;
+        }
+
+        .customer-details-wrapper {
+            background: white;
+            padding: 20px; /* Internal padding */
+            border-radius: 0 0 10px 10px; /* Rounded bottom corners */
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .customer-details-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee; /* Light separator */
+            margin-bottom: 15px;
+        }
+
+        .customer-details-left {
+            text-align: left;
+            flex-grow: 1;
+        }
+
+        .customer-details-left h3 {
+            font-size: 16px; /* "Customer Details:" font size */
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: normal; /* Match image style */
+        }
+
+        .customer-details-left p {
+            font-size: 14px;
+            margin-bottom: 5px;
+            line-height: 1.4;
+        }
+        .customer-details-left p strong {
+            font-weight: 600;
+            color: #34495e;
+            display: inline-block; /* Keep strong on same line as value */
+            width: 70px; /* Align values */
+        }
+        .customer-details-left p a.btn-call {
+            margin-left: 5px; /* Spacing for the call button */
+        }
+
+        .customer-details-right {
+            text-align: right;
+            flex-shrink: 0;
+            padding-top: 5px; /* Align with customer details header */
+            padding-right: 5px;
+        }
+        .customer-details-right .pending-label {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+        .customer-details-right .pending-value {
+            font-size: 20px; /* "2500.00" font size */
+            font-weight: bold;
+            color: #f39c12; /* Orange for pending balance */
+        }
+
+        /* Table within Customer Sheet */
+        #customer-sheet .table-container {
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        #customer-sheet table th {
+            background: #34495e; /* Dark header */
+        }
+        #customer-sheet table td {
+            font-size: 13px; /* Smaller font for table data */
+            padding: 10px 15px;
+        }
+
+
+        .transaction-type-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ecf0f1;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .action-bar {
+                flex-direction: column;
+            }
+
+            .search-input {
+                width: 100%;
+            }
+
+            .customer-details-section {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .customer-details-left, .customer-details-right {
+                text-align: center;
+                width: 100%;
+                margin-bottom: 10px;
+            }
+
+            .customer-details-right {
+                padding-top: 0;
+            }
+        }
+
+        /* Overlay for sidebar */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        /* Download Button */
+        .download-btn-fixed {
+            display: none; /* Hidden by default */
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 50%; /* Make it circular */
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: background 0.3s ease, transform 0.3s ease;
+            z-index: 900; /* Below modals but above content */
+        }
+
+        .download-btn-fixed:hover {
+            background: #229954;
+            transform: translateY(-2px);
+        }
+
+        .download-btn-fixed.active {
+            display: flex; /* Show when active */
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Header with Menu Toggle and Company Info -->
+    <div class="top-header">
+        <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+        <div class="company-info-header">
+            <strong id="companyNameHeader">United Network</strong>
+            <span id="companyContactHeader">1234567890 • Sukdev Chowk</span>
+        </div>
+    </div>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay" onclick="closeMenu()"></div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="#" class="menu-link active" data-page="dashboard">🏠 Dashboard</a></li>
+            <li><a href="#" class="menu-link" data-page="customers">👥 Customers</a></li>
+            <li><a href="#" class="menu-link" data-page="addresses">📍 Address</a></li>
+            <li><a href="#" class="menu-link" data-page="most-debit">💰 Most Pending</a></li>
+            <li><a href="#" class="menu-link" onclick="logout()">🚪 Logout</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        <!-- Dashboard Page -->
+        <div class="page active" id="dashboard">
+            <h1 class="page-title">Dashboard</h1>
+
+            <!-- Summary Cards -->
+            <div class="summary-cards">
+                <div class="card">
+                    <div class="card-title">Total Customers</div>
+                    <div class="card-value" id="totalCustomers">0</div>
+                </div>
+                <div class="card debit">
+                    <div class="card-title">Total Debit</div>
+                    <div class="card-value" id="totalDebit">₹0</div>
+                </div>
+                <div class="card credit">
+                    <div class="card-title">Total Credit</div>
+                    <div class="card-value" id="totalCredit">₹0</div>
+                </div>
+                <div class="card pending">
+                    <div class="card-title">Total Pending</div>
+                    <div class="card-value" id="totalPending">₹0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customers Page -->
+        <div class="page" id="customers">
+            <h1 class="page-title">Customers</h1>
+
+            <!-- Search and Add Customer -->
+            <div class="action-bar">
+                <input type="text" class="search-input" id="customerSearchInput" placeholder="Search by Name or Mobile Number...">
+                <button class="btn btn-primary" onclick="openAddCustomerModal()">➕ Add Customer</button>
+            </div>
+
+            <!-- Customer Table -->
+            <div class="table-container">
+                <table style="width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Mobile Number</th>
+                            <th>Address</th>
+                            <th>Pending Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerTableBody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: #7f8c8d;">No customers found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Address Page -->
+        <div class="page" id="addresses">
+            <h1 class="page-title">Address</h1>
+
+            <!-- Search and Add Address -->
+            <div class="action-bar">
+                <input type="text" class="search-input" id="addressSearchInput" placeholder="Search address...">
+                <button class="btn btn-success" onclick="openAddAddressModal()">➕ Add Address</button>
+            </div>
+
+            <!-- Address Grid -->
+            <div class="address-grid" id="addressGrid">
+                <div class="address-card">No addresses added yet</div>
+            </div>
+        </div>
+
+        <!-- Most Debit Page -->
+        <div class="page" id="most-debit">
+            <h1 class="page-title">Most Pending Customers</h1>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Name</th>
+                            <th>Mobile Number</th>
+                            <th>Address</th>
+                            <th>Pending Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mostDebitTableBody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #7f8c8d;">No customers with pending balance found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Customer Sheet Page -->
+        <div class="page" id="customer-sheet">
+            <div class="customer-sheet-header">
+                <span class="company-name" id="customerSheetCompanyName"></span>
+                <span class="company-contact" id="customerSheetCompanyContact"></span>
+            </div>
+
+            <div class="customer-details-wrapper">
+                <div class="customer-details-section">
+                    <div class="customer-details-left">
+                        <h3>Customer Details:</h3>
+                        <p><strong>Name:</strong> <span id="sheetCustomerName"></span></p>
+                        <p><strong>Mobile:</strong> <span id="sheetCustomerMobile"></span></p>
+                        <p><strong>Address:</strong> <span id="sheetCustomerAddress"></span></p>
+                    </div>
+                    <div class="customer-details-right">
+                        <div class="pending-label">Pending Balance:</div>
+                        <div class="pending-value" id="sheetCustomerPendingBalance">₹0.00</div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="openTransactionModal()">Add Transaction</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Plans</th>
+                            <th>Months</th>
+                            <th>Debit</th>
+                            <th>Credit</th>
+                            <th>Pending</th>
+                            <th>Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionTableBody">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: #7f8c8d;">No transactions found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Download Button (Fixed Bottom Right) -->
+    <button class="download-btn-fixed" id="fixedDownloadBtn" onclick="downloadCurrentPagePDF()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+    </button>
+
+    <!-- Add Customer Modal -->
+    <div class="modal" id="addCustomerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add New Customer</h2>
+                <button class="close-modal" onclick="closeAddCustomerModal()">✕</button>
+            </div>
+
+            <form id="addCustomerForm">
+                <div class="form-group">
+                    <label class="form-label">Name *</label>
+                    <input type="text" class="form-input" id="customerName" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Mobile Number *</label>
+                    <input type="tel" class="form-input" id="customerMobile" pattern="[0-9]{10}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Address *</label>
+                    <select class="form-select" id="customerAddress" required>
+                        <option value="">Select Address</option>
+                    </select>
+                </div>
+
+                <!-- Company field removed as requested -->
+                <!-- <div class="form-group">
+                    <label class="form-label">Company (Optional)</label>
+                    <input type="text" class="form-input" id="customerCompany">
+                </div> -->
+
+                <button type="submit" class="btn btn-primary">Add Customer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Address Modal -->
+    <div class="modal" id="addAddressModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add New Address</h2>
+                <button class="close-modal" onclick="closeAddAddressModal()">✕</button>
+            </div>
+
+            <form id="addAddressForm">
+                <div class="form-group">
+                    <label class="form-label">Address Name *</label>
+                    <input type="text" class="form-input" id="addressName" required>
+                </div>
+                <button type="submit" class="btn btn-success">Add Address</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Transaction Modal -->
+    <div class="modal" id="transactionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add Transaction</h2>
+                <button class="close-modal" onclick="closeTransactionModal()">✕</button>
+            </div>
+
+            <div class="transaction-type-tabs">
+                <button class="tab-btn active" type="button" onclick="setTransactionType('debit')">Debit</button>
+                <button class="tab-btn" type="button" onclick="setTransactionType('credit')">Credit</button>
+            </div>
+
+            <form id="addTransactionForm">
+                <div class="form-group">
+                    <label class="form-label">Date *</label>
+                    <input type="date" class="form-input" id="transactionDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description *</label>
+                    <input type="text" class="form-input" id="transactionDescription" required>
+                </div>
+
+                <div class="form-group debit-only-field" id="plansFormGroup">
+                    <label class="form-label">Plans</label>
+                    <input type="text" class="form-input" id="transactionPlans">
+                </div>
+
+                <div class="form-group debit-only-field" id="monthsNumberFormGroup">
+                    <label class="form-label">Months (e.g., 1, 3, 6)</label>
+                    <input type="number" class="form-input" id="transactionMonthsNumber" min="1" value="1">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Amount *</label>
+                    <input type="number" class="form-input" id="transactionAmount" min="0" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Remark</label>
+                    <input type="text" class="form-input" id="transactionRemark">
+                </div>
+
+                <button type="submit" class="btn btn-primary">Add Transaction</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        // Company Details (Global Parameter)
+        const COMPANY_NAME = "United Network";
+        const COMPANY_CONTACT = "1234567890 • Sukdev Chowk";
+
+        // Data Storage
+        let customers = [];
+        let addresses = [];
+        let transactions = {};
+        let currentCustomerId = null;
+        let currentTransactionType = 'debit';
+        let selectedAddress = null; // For filtering customers by address
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('transactionDate').value = today;
+
+            // Set company details in header
+            document.getElementById('companyNameHeader').textContent = COMPANY_NAME;
+            document.getElementById('companyContactHeader').textContent = COMPANY_CONTACT;
+
+            loadSampleData();
+            setupEventListeners();
+            updateDashboard();
+            renderAddressGrid();
+            setTransactionType('debit'); // Set default transaction type for modal
+            
+            // Initial render for customers page if it's the active one
+            // And also initialize download button state
+            const initialPageId = document.querySelector('.page.active').id;
+            if (initialPageId === 'customers') {
+                renderCustomerTable();
+            } else if (initialPageId === 'addresses') {
+                renderAddressGrid();
+            } else if (initialPageId === 'most-debit') {
+                renderMostDebitTable();
+            }
+            toggleDownloadButton(initialPageId);
+        });
+
+        // Load sample data
+        function loadSampleData() {
+            addresses = ['Downtown', 'Suburb Area', 'Industrial Zone', 'Tech Park'];
+            
+            customers = [
+                {
+                    id: 1,
+                    name: 'Rajesh Kumar',
+                    mobile: '9876543210',
+                    address: 'Downtown',
+                },
+                {
+                    id: 2,
+                    name: 'Priya Sharma',
+                    mobile: '9876543211',
+                    address: 'Suburb Area',
+                },
+                {
+                    id: 3,
+                    name: 'Amit Patel',
+                    mobile: '9876543212',
+                    address: 'Tech Park',
+                }
+            ];
+
+            transactions = {
+                1: [
+                    {
+                        date: '2025-01-15',
+                        description: 'Monthly Plan 100 Mbps',
+                        plans: '100 Mbps',
+                        months: 1, 
+                        debit: 1500,
+                        credit: 0,
+                        remark: 'January payment'
+                    },
+                    {
+                        date: '2025-02-15',
+                        description: 'Monthly Plan 100 Mbps',
+                        plans: '100 Mbps',
+                        months: 1, 
+                        debit: 1500,
+                        credit: 0,
+                        remark: 'February payment'
+                    },
+                    {
+                        date: '2025-10-22',
+                        description: 'Cash',
+                        plans: '-',
+                        months: 0, 
+                        debit: 0,
+                        credit: 500,
+                        remark: 'Ok'
+                    }
+                ],
+                2: [
+                    {
+                        date: '2025-01-20',
+                        description: 'Payment Received',
+                        plans: '',
+                        months: 0, 
+                        debit: 0,
+                        credit: 1000,
+                        remark: 'Full payment'
+                    }
+                ],
+                3: []
+            };
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.querySelectorAll('.menu-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    const page = this.getAttribute('data-page');
+                    if (page) {
+                        e.preventDefault();
+                        navigateToPage(page);
+                    }
+                });
+            });
+
+            document.getElementById('customerSearchInput').addEventListener('input', function() {
+                renderCustomerTable(this.value);
+            });
+
+            document.getElementById('addressSearchInput').addEventListener('input', function() {
+                renderAddressGrid(this.value);
+            });
+
+            document.getElementById('addCustomerForm').addEventListener('submit', handleAddCustomer);
+            document.getElementById('addAddressForm').addEventListener('submit', handleAddAddress);
+            document.getElementById('addTransactionForm').addEventListener('submit', handleAddTransaction);
+        }
+
+        // Toggle menu
+        function toggleMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+
+        // Close menu
+        function closeMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.remove('open');
+            overlay.classList.remove('active');
+        }
+
+        // Navigate to page
+        function navigateToPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+
+            document.querySelectorAll('.menu-link').forEach(link => {
+                link.classList.remove('active');
+            });
+
+            document.getElementById(pageName).classList.add('active');
+
+            const activeLink = document.querySelector(`[data-page="${pageName}"]`);
+            if (activeLink) {
+                activeLink.classList.add('active');
+            }
+
+            closeMenu();
+            toggleDownloadButton(pageName); // Toggle download button visibility
+
+            if (pageName === 'most-debit') {
+                renderMostDebitTable();
+            } else if (pageName === 'customers') {
+                renderCustomerTable();
+            } else if (pageName === 'addresses') {
+                selectedAddress = null; // Reset selected address when navigating to addresses page
+                renderAddressGrid();
+            }
+            // For customer-sheet, the renderTransactionTable is called within viewCustomerSheet
+        }
+
+        // Toggle Download Button Visibility
+        function toggleDownloadButton(pageName) {
+            const downloadBtn = document.getElementById('fixedDownloadBtn');
+            let hasData = false;
+
+            if (pageName === 'customers') {
+                const currentSearchQuery = document.getElementById('customerSearchInput').value;
+                let filteredCustomers = customers;
+
+                if (currentSearchQuery) {
+                    const query = currentSearchQuery.toLowerCase();
+                    filteredCustomers = customers.filter(customer => {
+                        return customer.name.toLowerCase().includes(query) || 
+                               customer.mobile.includes(query);
+                    });
+                }
+                if (selectedAddress) {
+                    filteredCustomers = filteredCustomers.filter(c => c.address === selectedAddress);
+                }
+                hasData = filteredCustomers.length > 0;
+            } else if (pageName === 'addresses') {
+                const currentSearchQuery = document.getElementById('addressSearchInput').value;
+                let filteredAddresses = addresses;
+
+                if (currentSearchQuery) {
+                    const query = currentSearchQuery.toLowerCase();
+                    filteredAddresses = addresses.filter(address => 
+                        address.toLowerCase().includes(query)
+                    );
+                }
+                hasData = filteredAddresses.length > 0;
+            } else if (pageName === 'most-debit') {
+                const customersWithPending = customers.filter(c => calculateCustomerBalance(c.id).balance > 0);
+                hasData = customersWithPending.length > 0;
+            } else if (pageName === 'customer-sheet' && currentCustomerId) {
+                hasData = (transactions[currentCustomerId] || []).length > 0;
+            }
+            
+            if (hasData) {
+                downloadBtn.classList.add('active');
+            } else {
+                downloadBtn.classList.remove('active');
+            }
+        }
+
+        // Update dashboard
+        function updateDashboard() {
+            const totalCustomers = customers.length;
+            let totalDebit = 0;
+            let totalCredit = 0;
+            let totalPending = 0;
+
+            Object.values(transactions).forEach(customerTransactions => {
+                let customerBalance = 0;
+                customerTransactions.forEach(transaction => {
+                    totalDebit += transaction.debit || 0;
+                    totalCredit += transaction.credit || 0;
+                    customerBalance += (transaction.debit || 0) - (transaction.credit || 0);
+                });
+                if (customerBalance > 0) {
+                    totalPending += customerBalance;
+                }
+            });
+
+            document.getElementById('totalCustomers').textContent = totalCustomers;
+            document.getElementById('totalDebit').textContent = '₹' + totalDebit.toFixed(2);
+            document.getElementById('totalCredit').textContent = '₹' + totalCredit.toFixed(2);
+            document.getElementById('totalPending').textContent = '₹' + totalPending.toFixed(2);
+        }
+
+        // Render customer table
+        function renderCustomerTable(searchQuery = '') {
+            const tbody = document.getElementById('customerTableBody');
+            tbody.innerHTML = '';
+
+            let filteredCustomers = customers;
+
+            // Filter by search query
+            if (searchQuery) {
+                const query = searchQuery.toLowerCase();
+                filteredCustomers = customers.filter(customer => {
+                    return customer.name.toLowerCase().includes(query) || 
+                           customer.mobile.includes(query);
+                });
+            }
+
+            // Filter by selected address
+            if (selectedAddress) {
+                filteredCustomers = filteredCustomers.filter(c => c.address === selectedAddress);
+            }
+
+            if (filteredCustomers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #7f8c8d;">No customers found</td></tr>';
+                toggleDownloadButton('customers'); // Update button visibility
+                return;
+            }
+
+            filteredCustomers.forEach(customer => {
+                const pendingBalance = calculateCustomerBalance(customer.id).balance;
+                const displayPending = pendingBalance > 0 ? `₹${pendingBalance.toFixed(2)}` : '₹0.00';
+                
+                const row = document.createElement('tr');
+                row.style.cursor = 'pointer';
+                row.onclick = function() {
+                    viewCustomerSheet(customer.id);
+                };
+                row.innerHTML = `
+                    <td>${customer.name}</td>
+                    <td>
+                        <a href="tel:${customer.mobile}" class="btn-call" onclick="event.stopPropagation();" target="_blank">📞 ${customer.mobile}</a>
+                    </td>
+                    <td>${customer.address}</td>
+                    <td style="color: ${pendingBalance > 0 ? '#f39c12' : '#2c3e50'}; font-weight: bold;">${displayPending}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            toggleDownloadButton('customers'); // Update button visibility
+        }
+
+        // Calculate customer balance
+        function calculateCustomerBalance(customerId) {
+            const customerTransactions = transactions[customerId] || [];
+            let totalDebit = 0;
+            let totalCredit = 0;
+
+            customerTransactions.forEach(transaction => {
+                totalDebit += transaction.debit || 0;
+                totalCredit += transaction.credit || 0;
+            });
+
+            return {
+                debit: totalDebit,
+                credit: totalCredit,
+                balance: totalDebit - totalCredit
+            };
+        }
+
+        // Render address grid
+        function renderAddressGrid(searchQuery = '') {
+            const grid = document.getElementById('addressGrid');
+            
+            let filteredAddresses = [...addresses]; // Create a copy to sort if needed, or just filter
+
+            if (searchQuery) {
+                const query = searchQuery.toLowerCase();
+                filteredAddresses = addresses.filter(address => 
+                    address.toLowerCase().includes(query)
+                );
+            }
+
+            grid.innerHTML = ''; // Clear existing content first
+
+            if (filteredAddresses.length === 0) {
+                grid.innerHTML = '<div class="address-card">No addresses found</div>';
+                toggleDownloadButton('addresses');
+                return;
+            }
+
+            filteredAddresses.forEach(address => {
+                const card = document.createElement('div');
+                card.className = 'address-card';
+                if (selectedAddress === address) {
+                    card.classList.add('active');
+                }
+                card.onclick = function() {
+                    selectAddress(address);
+                };
+                card.innerHTML = `
+                    <h3>${address}</h3>
+                    <p style="color: #7f8c8d; margin-top: 10px;">
+                        ${customers.filter(c => c.address === address).length} customers
+                    </p>
+                `;
+                grid.appendChild(card);
+            });
+            toggleDownloadButton('addresses');
+        }
+
+        // Select address to filter customers
+        function selectAddress(address) {
+            if (selectedAddress === address) {
+                selectedAddress = null; // Deselect if already selected
+            } else {
+                selectedAddress = address; // Select new address
+            }
+            renderAddressGrid(); // Re-render address grid to show active state
+            navigateToPage('customers'); // Go to customers page with filter applied
+        }
+
+        // Open add customer modal
+        function openAddCustomerModal() {
+            renderAddressDropdown();
+            document.getElementById('addCustomerModal').classList.add('active');
+            document.getElementById('addCustomerForm').reset();
+        }
+
+        // Close add customer modal
+        function closeAddCustomerModal() {
+            document.getElementById('addCustomerModal').classList.remove('active');
+        }
+
+        // Render address dropdown for customer form
+        function renderAddressDropdown() {
+            const select = document.getElementById('customerAddress');
+            select.innerHTML = '<option value="">Select Address</option>';
+            
+            addresses.forEach(address => {
+                const option = document.createElement('option');
+                option.value = address;
+                option.textContent = address;
+                select.appendChild(option);
+            });
+        }
+
+        // Handle add customer
+        function handleAddCustomer(e) {
+            e.preventDefault();
+
+            const newCustomer = {
+                id: customers.length > 0 ? Math.max(...customers.map(c => c.id)) + 1 : 1,
+                name: document.getElementById('customerName').value,
+                mobile: document.getElementById('customerMobile').value,
+                address: document.getElementById('customerAddress').value,
+                // company field removed from here as well
+            };
+
+            customers.push(newCustomer);
+            transactions[newCustomer.id] = []; // Initialize transactions for new customer
+
+            closeAddCustomerModal();
+            updateDashboard();
+            renderCustomerTable(); // Update customer list with new customer
+
+            alert('Customer added successfully!');
+        }
+
+        // Open add address modal
+        function openAddAddressModal() {
+            document.getElementById('addAddressModal').classList.add('active');
+            document.getElementById('addAddressForm').reset();
+        }
+
+        // Close add address modal
+        function closeAddAddressModal() {
+            document.getElementById('addAddressModal').classList.remove('active');
+        }
+
+        // Handle add address
+        function handleAddAddress(e) {
+            e.preventDefault();
+
+            const newAddress = document.getElementById('addressName').value.trim();
+
+            if (!newAddress) {
+                alert('Address name cannot be empty!');
+                return;
+            }
+
+            if (addresses.includes(newAddress)) {
+                alert('Address already exists!');
+                return;
+            }
+
+            addresses.push(newAddress);
+            addresses.sort(); // Keep addresses sorted
+
+            closeAddAddressModal();
+            renderAddressGrid(); // Update address grid
+
+            alert('Address added successfully!');
+        }
+
+        // View customer sheet
+        function viewCustomerSheet(customerId) {
+            currentCustomerId = customerId;
+            const customer = customers.find(c => c.id === customerId);
+
+            if (!customer) return;
+
+            // Update company details in customer sheet header
+            document.getElementById('customerSheetCompanyName').textContent = COMPANY_NAME;
+            document.getElementById('customerSheetCompanyContact').textContent = COMPANY_CONTACT;
+
+            // Update customer details
+            document.getElementById('sheetCustomerName').textContent = customer.name;
+            document.getElementById('sheetCustomerMobile').innerHTML = `<a href="tel:${customer.mobile}" class="btn-call" target="_blank">📞 ${customer.mobile}</a>`;
+            document.getElementById('sheetCustomerAddress').textContent = customer.address;
+            
+            const pendingBalance = calculateCustomerBalance(customer.id).balance;
+            document.getElementById('sheetCustomerPendingBalance').textContent = `₹${pendingBalance.toFixed(2)}`;
+
+            renderTransactionTable(customerId);
+            navigateToPage('customer-sheet');
+        }
+
+        // Render transaction table for customer sheet
+        function renderTransactionTable(customerId) {
+            const tbody = document.getElementById('transactionTableBody');
+            tbody.innerHTML = '';
+
+            const customerTransactions = transactions[customerId] || [];
+
+            if (customerTransactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #7f8c8d;">No transactions found</td></tr>';
+                toggleDownloadButton('customer-sheet');
+                return;
+            }
+
+            let pending = 0;
+
+            customerTransactions.forEach(transaction => {
+                pending += (transaction.debit || 0) - (transaction.credit || 0);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDate(transaction.date)}</td>
+                    <td>${transaction.description}</td>
+                    <td>${transaction.plans || '-'}</td>
+                    <td>${transaction.months || '-'}</td>
+                    <td style="color: #e74c3c; font-weight: bold;">₹${(transaction.debit || 0).toFixed(2)}</td>
+                    <td style="color: #27ae60; font-weight: bold;">₹${(transaction.credit || 0).toFixed(2)}</td>
+                    <td style="font-weight: bold; color: ${pending > 0 ? '#f39c12' : '#2c3e50'};">₹${pending.toFixed(2)}</td>
+                    <td>${transaction.remark || '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            toggleDownloadButton('customer-sheet');
+        }
+
+        // Format date for display
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-IN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+        }
+
+        // Open transaction modal
+        function openTransactionModal() {
+            document.getElementById('transactionModal').classList.add('active');
+            document.getElementById('addTransactionForm').reset();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('transactionDate').value = today;
+            setTransactionType(currentTransactionType); // Ensure fields are correctly shown/hidden
+        }
+
+        // Close transaction modal
+        function closeTransactionModal() {
+            document.getElementById('transactionModal').classList.remove('active');
+        }
+
+        // Set transaction type (Debit/Credit)
+        function setTransactionType(type) {
+            currentTransactionType = type;
+            
+            document.querySelectorAll('.transaction-type-tabs .tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`.transaction-type-tabs .tab-btn:nth-child(${type === 'debit' ? 1 : 2})`).classList.add('active');
+
+            // Show/hide debit-only fields (Plans, Months)
+            document.getElementById('plansFormGroup').style.display = type === 'debit' ? 'block' : 'none';
+            document.getElementById('monthsNumberFormGroup').style.display = type === 'debit' ? 'block' : 'none';
+
+            // If it's a credit transaction, clear and reset debit-specific inputs
+            if (type === 'credit') {
+                document.getElementById('transactionPlans').value = '';
+                document.getElementById('transactionMonthsNumber').value = '1'; 
+            }
+        }
+
+        // Handle add transaction
+        function handleAddTransaction(e) {
+            e.preventDefault();
+
+            if (!currentCustomerId) {
+                alert('No customer selected!');
+                return;
+            }
+
+            const amount = parseFloat(document.getElementById('transactionAmount').value);
+            const monthsNumber = parseInt(document.getElementById('transactionMonthsNumber').value);
+
+            const newTransaction = {
+                date: document.getElementById('transactionDate').value,
+                description: document.getElementById('transactionDescription').value,
+                plans: currentTransactionType === 'debit' ? document.getElementById('transactionPlans').value : '',
+                months: currentTransactionType === 'debit' ? monthsNumber : 0, 
+                debit: currentTransactionType === 'debit' ? amount : 0,
+                credit: currentTransactionType === 'credit' ? amount : 0,
+                remark: document.getElementById('transactionRemark').value
+            };
+
+            if (!transactions[currentCustomerId]) {
+                transactions[currentCustomerId] = [];
+            }
+
+            transactions[currentCustomerId].push(newTransaction);
+
+            renderTransactionTable(currentCustomerId);
+            updateDashboard();
+            renderCustomerTable(); // Update customer list with new pending balances
+            renderMostDebitTable(); // Update most pending if applicable
+
+            closeTransactionModal();
+
+            alert('Transaction added successfully!');
+        }
+
+        // Download PDF for the current active page
+        async function downloadCurrentPagePDF() {
+            const activePage = document.querySelector('.page.active');
+            if (!activePage) return;
+
+            const pageId = activePage.id;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            let filename = "report.pdf";
+
+            // Add Company Header to all PDFs
+            doc.setFontSize(10);
+            doc.text(COMPANY_NAME, 10, 10);
+            doc.text(COMPANY_CONTACT, 10, 15);
+            doc.line(10, 17, 200, 17); // Line below company details
+
+            let startY = 25; // Starting Y position for content after company header
+
+            if (pageId === 'customers') {
+                filename = "Customer_List.pdf";
+                doc.setFontSize(16);
+                doc.text("Customer List", 10, startY);
+                startY += 10;
+
+                const headers = [["Name", "Mobile Number", "Address", "Pending Balance"]];
+                const data = [];
+                const currentSearchQuery = document.getElementById('customerSearchInput').value;
+                let filteredCustomers = customers;
+
+                if (currentSearchQuery) {
+                    const query = currentSearchQuery.toLowerCase();
+                    filteredCustomers = customers.filter(customer => {
+                        return customer.name.toLowerCase().includes(query) || 
+                               customer.mobile.includes(query);
+                    });
+                }
+                if (selectedAddress) {
+                    filteredCustomers = filteredCustomers.filter(c => c.address === selectedAddress);
+                }
+
+                filteredCustomers.forEach(customer => {
+                    const pendingBalance = calculateCustomerBalance(customer.id).balance;
+                    const displayPending = pendingBalance > 0 ? `₹${pendingBalance.toFixed(2)}` : '₹0.00';
+                    data.push([
+                        customer.name,
+                        customer.mobile,
+                        customer.address,
+                        displayPending
+                    ]);
+                });
+
+                if (data.length === 0) {
+                    alert('No customers to download on this list.');
+                    return;
+                }
+
+                doc.autoTable({
+                    startY: startY,
+                    head: headers,
+                    body: data,
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [52, 73, 94] }
+                });
+
+            } else if (pageId === 'addresses') {
+                filename = "Address_Summary.pdf";
+                doc.setFontSize(16);
+                doc.text("Address List Summary", 10, startY);
+                startY += 10;
+
+                const headers = [["Address", "Number of Customers"]];
+                const data = [];
+                const currentSearchQuery = document.getElementById('addressSearchInput').value;
+                let filteredAddresses = [...addresses];
+
+                if (currentSearchQuery) {
+                    const query = currentSearchQuery.toLowerCase();
+                    filteredAddresses = addresses.filter(address => 
+                        address.toLowerCase().includes(query)
+                    );
+                }
+
+                filteredAddresses.forEach(address => {
+                    const customerCount = customers.filter(c => c.address === address).length;
+                    data.push([
+                        address,
+                        customerCount
+                    ]);
+                });
+
+                if (data.length === 0) {
+                    alert('No addresses to download on this list.');
+                    return;
+                }
+
+                doc.autoTable({
+                    startY: startY,
+                    head: headers,
+                    body: data,
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [52, 73, 94] }
+                });
+
+            } else if (pageId === 'most-debit') {
+                filename = "Most_Pending_Customers.pdf";
+                doc.setFontSize(16);
+                doc.text("Most Pending Customers", 10, startY);
+                startY += 10;
+
+                const headers = [["Rank", "Name", "Mobile Number", "Address", "Pending Amount"]];
+                const data = [];
+
+                const customersWithPending = customers.map(customer => {
+                    const balance = calculateCustomerBalance(customer.id);
+                    return {
+                        ...customer,
+                        pendingAmount: balance.balance > 0 ? balance.balance : 0
+                    };
+                })
+                .filter(customer => customer.pendingAmount > 0)
+                .sort((a, b) => b.pendingAmount - a.pendingAmount);
+
+                customersWithPending.forEach((customer, index) => {
+                    data.push([
+                        `#${index + 1}`,
+                        customer.name,
+                        customer.mobile,
+                        customer.address,
+                        `₹${customer.pendingAmount.toFixed(2)}`
+                    ]);
+                });
+
+                if (data.length === 0) {
+                    alert('No pending customers to download on this list.');
+                    return;
+                }
+
+                doc.autoTable({
+                    startY: startY,
+                    head: headers,
+                    body: data,
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [52, 73, 94] }
+                });
+
+            } else if (pageId === 'customer-sheet') {
+                if (!currentCustomerId) {
+                    alert('No customer selected for PDF download.');
+                    return;
+                }
+                const customer = customers.find(c => c.id === currentCustomerId);
+                if (!customer) return;
+
+                filename = `${customer.name}_${customer.mobile}_transactions.pdf`;
+                
+                // Overwrite company header for customer sheet to be centered as in image
+                doc.text(COMPANY_NAME, 105, 10, {align: 'center'}); // Centered company name
+                doc.setFontSize(10);
+                doc.text(COMPANY_CONTACT, 105, 15, {align: 'center'}); // Centered company contact
+                doc.line(10, 20, 200, 20); // Line below company details
+
+                // Customer Details (mimic image layout)
+                doc.setFontSize(11);
+                doc.text(`Customer Details:`, 10, 25);
+                doc.text(`Name: ${customer.name}`, 10, 30);
+                doc.text(`Mobile: ${customer.mobile}`, 10, 35);
+                doc.text(`Address: ${customer.address}`, 10, 40);
+
+                const pendingBalance = calculateCustomerBalance(customer.id).balance;
+                doc.setFontSize(14);
+                doc.setTextColor(243, 156, 18); // Orange color
+                doc.text(`Pending Balance: ₹${pendingBalance.toFixed(2)}`, 190, 30, {align: 'right'});
+                doc.setTextColor(0, 0, 0); // Reset color
+                startY = 45; // Adjust startY after customer info
+
+                // Prepare table data for transactions
+                const headers = [["Date", "Description", "Plans", "Months", "Debit", "Credit", "Pending", "Remark"]];
+                const data = [];
+                let runningPending = 0; 
+
+                const customerTransactions = transactions[currentCustomerId] || [];
+                customerTransactions.forEach(transaction => {
+                    runningPending += (transaction.debit || 0) - (transaction.credit || 0);
+                    data.push([
+                        formatDate(transaction.date),
+                        transaction.description,
+                        transaction.plans || '-',
+                        transaction.months || '-',
+                        (transaction.debit || 0).toFixed(2),
+                        (transaction.credit || 0).toFixed(2),
+                        runningPending.toFixed(2),
+                        transaction.remark || '-'
+                    ]);
+                });
+
+                if (data.length === 0) {
+                    alert('No transactions to download for this customer.');
+                    return;
+                }
+
+                doc.autoTable({
+                    startY: startY,
+                    head: headers,
+                    body: data,
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [52, 73, 94] }, 
+                    alternateRowStyles: { fillColor: [248, 249, 250] },
+                    margin: { top: 10 }
+                });
+            } else {
+                alert('No downloadable content on this page or no data available.');
+                return;
+            }
+
+            doc.save(filename);
+        }
+
+        // Render most debit table
+        function renderMostDebitTable() {
+            const tbody = document.getElementById('mostDebitTableBody');
+            tbody.innerHTML = '';
+
+            const customersWithPending = customers.map(customer => {
+                const balance = calculateCustomerBalance(customer.id);
+                return {
+                    ...customer,
+                    pendingAmount: balance.balance > 0 ? balance.balance : 0
+                };
+            })
+            .filter(customer => customer.pendingAmount > 0)
+            .sort((a, b) => b.pendingAmount - a.pendingAmount);
+
+            if (customersWithPending.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #7f8c8d;">No customers with pending balance found</td></tr>';
+                toggleDownloadButton('most-debit');
+                return;
+            }
+
+            customersWithPending.forEach((customer, index) => {
+                const row = document.createElement('tr');
+                row.style.cursor = 'pointer';
+                row.onclick = function() {
+                    viewCustomerSheet(customer.id);
+                };
+                row.innerHTML = `
+                    <td style="font-weight: bold;">#${index + 1}</td>
+                    <td>${customer.name}</td>
+                    <td>
+                        <a href="tel:${customer.mobile}" class="btn-call" onclick="event.stopPropagation();" target="_blank">📞 ${customer.mobile}</a>
+                    </td>
+                    <td>${customer.address}</td>
+                    <td style="color: #f39c12; font-weight: bold; font-size: 18px;">₹${customer.pendingAmount.toFixed(2)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            toggleDownloadButton('most-debit');
+        }
+
+        // Logout
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                alert('Logged out successfully!');
+                // In a real application, you would clear session/local storage
+                // and redirect to a login page. For this example, we just reload.
+                location.reload();
+            }
+        }
+
+        // Close modals when clicking outside
+        document.getElementById('addCustomerModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAddCustomerModal();
+            }
+        });
+
+        document.getElementById('addAddressModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAddAddressModal();
+            }
+        });
+
+        document.getElementById('transactionModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeTransactionModal();
+            }
+        });
+    </script>
+</body>
+</html>
